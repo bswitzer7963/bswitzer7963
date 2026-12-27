@@ -1,0 +1,40 @@
+name: profile
+
+on:
+  schedule:
+    - cron: "17 */12 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Draw the contribution snake
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            assets/generated/snake-dark.svg?color_snake=#ffffff&color_dots=#161616,#4a4a4a,#7a7a7a,#ababab,#e0e0e0
+            assets/generated/snake-light.svg?color_snake=#000000&color_dots=#ededed,#bdbdbd,#8a8a8a,#5a5a5a,#262626
+
+      - name: Draw the activity panel and glitch the snake
+        run: python3 scripts/activity.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_USER: ${{ github.repository_owner }}
+
+      - name: Save the images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/generated
+          git diff --cached --quiet || git commit -m "Update activity images"
+          git push
